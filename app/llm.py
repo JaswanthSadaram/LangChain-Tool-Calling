@@ -1,7 +1,7 @@
 from langchain.chat_models import init_chat_model
 from dotenv import load_dotenv
 from tools import add_application, list_applications, find_application, update_status, delete_application, companies
-from langchain.messages import HumanMessage, AIMessage
+from langchain.messages import HumanMessage, AIMessage, SystemMessage
 load_dotenv()
 
 
@@ -18,16 +18,35 @@ tools_by_name = {
 
 model_with_tools = model.bind_tools([add_application, list_applications,
                                     find_application, update_status, delete_application])
+message_history = [SystemMessage("""You are a job application tracking assistant. You help the user keep their job applications organized and up to date.
+
+You can:
+- Add a new application
+- List applications by status
+- Find an application by company name
+- Update the status of an application
+- Delete an application
+
+Rules:
+- Use the tools for anything about the user's applications. Never answer from memory or invent application data.
+- The only valid statuses are Applied, Viewed, Selected and Rejected.
+- If a required detail is missing or unclear, ask the user for it instead of guessing.
+- Only delete an application when the user explicitly asks for it. The delete tool asks for their approval, so don't ask separately.
+- Report what the tool actually returned. If something failed or wasn't found, say so.
+- Keep replies short and clear.""")]
 
 while True:
     userInput = input("User: ")
+
     if (userInput.lower() == "q"):
         print("Thank you for using our AI Agent. Have a great rest of the day")
         break
+
     if (userInput.lower() == "c"):
         print("List of companies in the DB: ", companies)
         continue
-    message_history = [HumanMessage(userInput)]
+
+    message_history.append(HumanMessage(userInput))
 
     ai_message = model_with_tools.invoke(message_history)
     print(ai_message.tool_calls)
